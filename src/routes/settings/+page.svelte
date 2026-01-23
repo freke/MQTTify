@@ -13,8 +13,10 @@
     }
 </script>
 
-<main class="container mx-auto p-8 min-h-screen bg-gray-900 text-white">
-    <div class="max-w-2xl mx-auto">
+<main
+    class="w-full h-screen p-4 flex flex-col bg-gray-900 text-white overflow-hidden"
+>
+    <div class="w-full">
         <h1 class="text-3xl font-bold mb-8 text-blue-400">Settings</h1>
 
         <div class="bg-gray-800 p-6 rounded-lg shadow-lg space-y-6">

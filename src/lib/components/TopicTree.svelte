@@ -7,15 +7,21 @@
 <script lang="ts">
   import type { TopicNode } from "$lib/types";
   import { invoke } from "@tauri-apps/api/core";
-  import Self from './TopicTree.svelte';
+  import Self from "./TopicTree.svelte";
 
-  let { node, depth = 0, parentPath = "" } = $props<{
+  let {
+    node,
+    depth = 0,
+    parentPath = "",
+  } = $props<{
     node: TopicNode;
     depth?: number;
     parentPath?: string;
   }>();
 
-  const currentPath = $derived(parentPath ? `${parentPath}/${node.name}` : node.name);
+  const currentPath = $derived(
+    parentPath ? `${parentPath}/${node.name}` : node.name,
+  );
 
   // Initialize expansion state for this path if not present
   $effect(() => {
@@ -25,9 +31,17 @@
   });
 
   let open = $derived(expansionState[currentPath] || false);
-  
+
   function toggleOpen() {
     expansionState[currentPath] = !open;
+  }
+
+  let showPayload = $state(false);
+
+  function togglePayload() {
+    if (node.latest_message) {
+      showPayload = !showPayload;
+    }
   }
 
   const displayPath = $derived(depth === 0 ? "" : currentPath); // Root node name is "root", don't include in path
@@ -46,10 +60,14 @@
 </script>
 
 <div class="flex flex-col {depth > 0 ? 'ml-4 border-l border-gray-700' : ''}">
-  <div class="flex items-center gap-2 py-1 px-2 hover:bg-gray-800 rounded group transition-colors">
+  <div
+    class="flex items-center gap-2 py-1 px-2 hover:bg-gray-800 rounded group transition-colors"
+  >
     {#if Object.keys(node.children).length > 0}
-      <button 
-        class="w-4 h-4 flex items-center justify-center text-gray-500 hover:text-blue-400 transition-transform duration-200 {open ? 'rotate-90' : ''}"
+      <button
+        class="w-4 h-4 flex items-center justify-center text-gray-500 hover:text-blue-400 transition-transform duration-200 {open
+          ? 'rotate-90'
+          : ''}"
         onclick={toggleOpen}
         aria-label={open ? "Collapse" : "Expand"}
       >
@@ -61,39 +79,86 @@
       <div class="w-4 h-4"></div>
     {/if}
 
-    <span class="font-mono text-sm {node.latest_message ? 'text-blue-300' : 'text-gray-400'}">
+    <button
+      class="font-mono text-sm {node.latest_message
+        ? 'text-blue-300'
+        : 'text-gray-400'} hover:text-blue-400 transition-colors"
+      onclick={togglePayload}
+    >
       {node.name}
-    </span>
+    </button>
 
     {#if node.has_oversized}
-      <span class="px-1 py-0.5 bg-orange-600 text-white text-[8px] uppercase font-bold rounded" title="Oversized messages received">
+      <span
+        class="px-1 py-0.5 bg-orange-600 text-white text-[8px] uppercase font-bold rounded"
+        title="Oversized messages received"
+      >
         📏
       </span>
     {/if}
 
     {#if node.latest_message}
-      <span class="text-[10px] text-gray-500 truncate ml-auto group-hover:hidden">
+      <span
+        class="text-[10px] text-gray-500 truncate ml-auto group-hover:hidden"
+      >
         {new Date(node.latest_message.timestamp).toLocaleTimeString()}
       </span>
       <div class="hidden group-hover:flex ml-auto items-center gap-2">
-        <button 
+        <button
           onclick={togglePin}
           class="text-[10px] bg-blue-600 hover:bg-blue-500 text-white px-1 rounded transition"
           title="Pin for History"
         >
           Pin
         </button>
-        <span class="text-[10px] text-gray-400 bg-gray-900 px-1 rounded truncate max-w-[150px]">
-          {node.latest_message.is_oversized ? '[OVERSIZED]' : node.latest_message.payload}
-        </span>
+        {#if !showPayload}
+          <span
+            class="text-[10px] text-gray-400 bg-gray-900 px-1 rounded truncate max-w-[150px]"
+          >
+            {node.latest_message.is_oversized
+              ? "[OVERSIZED]"
+              : node.latest_message.payload}
+          </span>
+        {/if}
       </div>
     {/if}
   </div>
 
+  {#if showPayload && node.latest_message}
+    <div class="ml-4 mt-1 p-2 bg-gray-900/50 rounded border border-gray-700">
+      <div class="flex justify-between items-center mb-1">
+        <span class="text-[10px] text-gray-500"
+          >Latest Message &bull; {new Date(
+            node.latest_message.timestamp,
+          ).toLocaleTimeString()}</span
+        >
+        <button
+          onclick={() => (showPayload = false)}
+          class="text-[10px] text-gray-500 hover:text-gray-300"
+        >
+          Close
+        </button>
+      </div>
+      {#if node.latest_message.is_oversized}
+        <p class="text-[10px] text-orange-400">
+          📏 [Oversized: {node.latest_message.original_size} chars]
+        </p>
+      {:else}
+        <pre
+          class="font-mono text-xs text-blue-200 whitespace-pre-wrap break-all select-text">{node
+            .latest_message.payload}</pre>
+      {/if}
+    </div>
+  {/if}
+
   {#if open && Object.keys(node.children).length > 0}
     <div class="flex flex-col">
       {#each Object.keys(node.children) as name (name)}
-        <Self node={node.children[name]} depth={depth + 1} parentPath={depth === 0 ? "" : currentPath} />
+        <Self
+          node={node.children[name]}
+          depth={depth + 1}
+          parentPath={depth === 0 ? "" : currentPath}
+        />
       {/each}
     </div>
   {/if}

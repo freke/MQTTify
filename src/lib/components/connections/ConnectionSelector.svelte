@@ -12,14 +12,14 @@
   let isLoading = false;
 
   onMount(() => {
-    connectionsStore.subscribe(state => {
+    connectionsStore.subscribe((state) => {
       profiles = state.profiles;
       selectedProfileId = state.activeProfileId;
       isLoading = state.isLoading;
     })();
   });
 
-  $: selectedProfile = profiles.find(p => p.id === selectedProfileId) || null;
+  $: selectedProfile = profiles.find((p) => p.id === selectedProfileId) || null;
 
   async function handleConnect() {
     if (selectedProfile) {
@@ -33,7 +33,7 @@
   }
 
   function openConnectionManager() {
-    window.location.href = '/connections';
+    window.location.href = "/connections";
   }
 </script>
 
@@ -41,13 +41,16 @@
   <!-- Connection Selector -->
   <div class="space-y-4">
     <div>
-      <label for="profile-select" class="block text-sm font-medium mb-1">Connection Profile</label>
+      <label for="profile-select" class="block text-sm font-medium mb-1"
+        >Connection Profile</label
+      >
       <div class="flex gap-2">
         <select
           id="profile-select"
           bind:value={selectedProfileId}
           disabled={connectionState !== "disconnected"}
           class="flex-1 p-2 rounded bg-gray-700 border border-gray-600 focus:outline-none focus:border-blue-500 disabled:opacity-50"
+          data-testid="connection-selector"
         >
           {#each profiles as profile}
             <option value={profile.id}>
@@ -70,7 +73,10 @@
 
     {#if selectedProfile}
       <div class="text-xs text-gray-400 bg-gray-900/50 p-2 rounded">
-        <div><strong>Host:</strong> {selectedProfile.host}:{selectedProfile.port}</div>
+        <div>
+          <strong>Host:</strong>
+          {selectedProfile.host}:{selectedProfile.port}
+        </div>
         <div><strong>Client ID:</strong> {selectedProfile.client_id}</div>
         {#if selectedProfile.username}
           <div><strong>Auth:</strong> Username configured</div>
@@ -96,7 +102,7 @@
           {/if}
         </button>
         <button
-          onclick={() => window.location.href = '/connections?action=new'}
+          onclick={() => (window.location.href = "/connections?action=new")}
           class="px-4 py-2 bg-green-600 hover:bg-green-500 text-white font-bold rounded transition"
           title="Add New Connection"
         >
@@ -122,11 +128,11 @@
     <!-- Connection Status -->
     {#if connectionState === "connecting"}
       <div class="text-yellow-400 text-sm text-center animate-pulse">
-        Connecting to {selectedProfile?.name || '...'}...
+        Connecting to {selectedProfile?.name || "..."}...
       </div>
     {:else if connectionState === "connected"}
       <div class="text-green-400 text-sm text-center">
-        ✅ Connected to {selectedProfile?.name || 'Unknown'}
+        ✅ Connected to {selectedProfile?.name || "Unknown"}
       </div>
     {/if}
   </div>

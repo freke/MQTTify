@@ -1,9 +1,9 @@
-use std::sync::{Mutex, Arc};
-use std::collections::BTreeMap;
-use tauri::{State, Emitter};
-use rumqttc::{MqttOptions, AsyncClient, Event, Packet, QoS};
+use rumqttc::{AsyncClient, Event, MqttOptions, Packet, QoS};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use tauri::{Emitter, State};
 
 const MAX_MESSAGE_SIZE: usize = 1000; // Maximum message size before truncation
 
@@ -35,7 +35,10 @@ impl TopicNode {
         }
 
         let first = topic_path[0].to_string();
-        let child = self.children.entry(first.clone()).or_insert_with(|| TopicNode::new(first));
+        let child = self
+            .children
+            .entry(first.clone())
+            .or_insert_with(|| TopicNode::new(first));
         child.insert_message(&topic_path[1..], message);
     }
 }
@@ -109,7 +112,11 @@ fn default_max_packet_size() -> usize {
 }
 
 #[tauri::command]
-async fn connect(config: MqttConfig, state: State<'_, AppState>, app: tauri::AppHandle) -> Result<String, String> {
+async fn connect(
+    config: MqttConfig,
+    state: State<'_, AppState>,
+    app: tauri::AppHandle,
+) -> Result<String, String> {
     // Check if already connected
     if *state.0.connected.lock().map_err(|e| e.to_string())? {
         return Err("Already connected".to_string());
@@ -119,7 +126,7 @@ async fn connect(config: MqttConfig, state: State<'_, AppState>, app: tauri::App
     mqttoptions.set_keep_alive(Duration::from_secs(config.keep_alive));
     let max_size = config.max_packet_size_mb * 1024 * 1024;
     mqttoptions.set_max_packet_size(max_size, max_size);
-    
+
     // Set credentials if provided
     if let (Some(username), Some(password)) = (&config.username, &config.password) {
         mqttoptions.set_credentials(username, password);
@@ -134,15 +141,15 @@ async fn connect(config: MqttConfig, state: State<'_, AppState>, app: tauri::App
     // Get copies for the batching loop
     let batch_app_handle = app.clone();
     let batch_state = state.0.clone();
-    
+
     // Spawn message batching task (ticks twice per second as per design.md)
     tauri::async_runtime::spawn(async move {
         use tokio::time::{interval, Duration as TokioDuration};
         let mut batch_interval = interval(TokioDuration::from_millis(500));
-        
+
         loop {
             batch_interval.tick().await;
-            
+
             // Check if still connected
             {
                 if !*batch_state.connected.lock().unwrap() {
@@ -150,21 +157,22 @@ async fn connect(config: MqttConfig, state: State<'_, AppState>, app: tauri::App
                     break;
                 }
             }
-            
-            let (batch, tree, pinned) = {
+
+            let (batch, tree, pinned, subscriptions) = {
                 let mut buffer = batch_state.message_buffer.lock().unwrap();
                 let tree_guard = batch_state.topic_tree.lock().unwrap();
                 let tree_clone = tree_guard.clone();
                 let pinned_clone = batch_state.pinned_topics.lock().unwrap().clone();
-                
+                let subscriptions_clone = batch_state.subscribed_topics.lock().unwrap().clone();
+
                 let batch_data = if buffer.is_empty() {
                     Vec::new()
                 } else {
                     buffer.drain(..).collect::<Vec<MqttMessage>>()
                 };
-                (batch_data, tree_clone, pinned_clone)
+                (batch_data, tree_clone, pinned_clone, subscriptions_clone)
             };
-            
+
             if !batch.is_empty() {
                 if let Err(e) = batch_app_handle.emit("mqtt://messages", &batch) {
                     eprintln!("Failed to emit message batch: {:?}", e);
@@ -180,17 +188,22 @@ async fn connect(config: MqttConfig, state: State<'_, AppState>, app: tauri::App
             if let Err(e) = batch_app_handle.emit("mqtt://pinned_topics", &pinned) {
                 eprintln!("Failed to emit pinned topics: {:?}", e);
             }
+
+            // Emit active subscriptions
+            if let Err(e) = batch_app_handle.emit("mqtt://subscriptions", &subscriptions) {
+                eprintln!("Failed to emit subscriptions: {:?}", e);
+            }
         }
     });
 
     // Get a copy for the event loop
     let eventloop_state = state.0.clone();
-    
+
     // Spawn event loop
     let mut message_count: u64 = 0;
     tauri::async_runtime::spawn(async move {
         println!("MQTT event loop started");
-        
+
         loop {
             // Check if still connected
             {
@@ -206,17 +219,24 @@ async fn connect(config: MqttConfig, state: State<'_, AppState>, app: tauri::App
                         Event::Incoming(Packet::Publish(publish)) => {
                             let payload_raw = String::from_utf8_lossy(&publish.payload).to_string();
                             let original_size = payload_raw.len();
-                            
+
                             let (payload, is_oversized) = if original_size > MAX_MESSAGE_SIZE {
                                 // Design doc: Oversized payloads are intentionally dropped (Line 289)
                                 ("".to_string(), true)
                             } else {
                                 (payload_raw, false)
                             };
-                            
+
                             message_count += 1;
                             let message = MqttMessage {
-                                id: format!("{}-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis(), message_count),
+                                id: format!(
+                                    "{}-{}",
+                                    std::time::SystemTime::now()
+                                        .duration_since(std::time::UNIX_EPOCH)
+                                        .unwrap_or_default()
+                                        .as_millis(),
+                                    message_count
+                                ),
                                 topic: publish.topic.clone(),
                                 payload,
                                 timestamp: std::time::SystemTime::now()
@@ -226,7 +246,7 @@ async fn connect(config: MqttConfig, state: State<'_, AppState>, app: tauri::App
                                 is_oversized,
                                 original_size,
                             };
-                            
+
                             // Update topic tree
                             {
                                 let mut tree = eventloop_state.topic_tree.lock().unwrap();
@@ -240,9 +260,10 @@ async fn connect(config: MqttConfig, state: State<'_, AppState>, app: tauri::App
                                 let pinned = eventloop_state.pinned_topics.lock().unwrap();
                                 if pinned.contains(&message.topic) {
                                     let mut history = eventloop_state.history.lock().unwrap();
-                                    let topic_history = history.entry(message.topic.clone()).or_insert_with(|| Vec::new());
+                                    let topic_history =
+                                        history.entry(message.topic.clone()).or_default();
                                     topic_history.push(message.clone());
-                                    
+
                                     // Limit history size per topic (e.g., 1000 messages)
                                     if topic_history.len() > 1000 {
                                         topic_history.remove(0);
@@ -292,12 +313,12 @@ async fn connect(config: MqttConfig, state: State<'_, AppState>, app: tauri::App
 #[tauri::command]
 async fn subscribe(topic: String, state: State<'_, AppState>) -> Result<String, String> {
     println!("Attempting to subscribe to topic: {}", topic);
-    
+
     let client_opt = {
         let client_guard = state.0.client.lock().map_err(|e| e.to_string())?;
         client_guard.as_ref().cloned()
     };
-    
+
     if let Some(client) = client_opt {
         println!("Client found, sending subscription...");
         match client.subscribe(&topic, QoS::AtMostOnce).await {
@@ -364,16 +385,19 @@ async fn pin_topic(topic: String, state: State<'_, AppState>) -> Result<(), Stri
 async fn unpin_topic(topic: String, state: State<'_, AppState>) -> Result<(), String> {
     let mut pinned = state.0.pinned_topics.lock().unwrap();
     pinned.retain(|t| t != &topic);
-    
+
     // Optionally clear history for that topic
     let mut history = state.0.history.lock().unwrap();
     history.remove(&topic);
-    
+
     Ok(())
 }
 
 #[tauri::command]
-async fn get_history(topic: String, state: State<'_, AppState>) -> Result<Vec<MqttMessage>, String> {
+async fn get_history(
+    topic: String,
+    state: State<'_, AppState>,
+) -> Result<Vec<MqttMessage>, String> {
     let history = state.0.history.lock().unwrap();
     Ok(history.get(&topic).cloned().unwrap_or_default())
 }
@@ -414,24 +438,29 @@ async fn disconnect(state: State<'_, AppState>) -> Result<String, String> {
 }
 
 #[tauri::command]
-async fn get_connection_profiles(state: State<'_, AppState>) -> Result<Vec<ConnectionProfile>, String> {
+async fn get_connection_profiles(
+    state: State<'_, AppState>,
+) -> Result<Vec<ConnectionProfile>, String> {
     let profiles = state.0.connection_profiles.lock().unwrap();
     Ok(profiles.clone())
 }
 
 #[tauri::command]
-async fn save_connection_profile(profile: ConnectionProfile, state: State<'_, AppState>) -> Result<(), String> {
+async fn save_connection_profile(
+    profile: ConnectionProfile,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
     let mut profiles = state.0.connection_profiles.lock().unwrap();
-    
+
     // Remove existing profile with same ID if it exists
     profiles.retain(|p| p.id != profile.id);
-    
+
     // Add the new/updated profile
     profiles.push(profile.clone());
-    
+
     // Sort by creation time (newest first)
     profiles.sort_by(|a, b| b.created_at.cmp(&a.created_at));
-    
+
     Ok(())
 }
 
@@ -439,13 +468,13 @@ async fn save_connection_profile(profile: ConnectionProfile, state: State<'_, Ap
 async fn delete_connection_profile(id: String, state: State<'_, AppState>) -> Result<(), String> {
     let mut profiles = state.0.connection_profiles.lock().unwrap();
     profiles.retain(|p| p.id != id);
-    
+
     // If the deleted profile was active, clear the active profile
     let mut active_id = state.0.active_profile_id.lock().unwrap();
     if *active_id == Some(id) {
         *active_id = None;
     }
-    
+
     Ok(())
 }
 
@@ -454,29 +483,33 @@ async fn switch_to_profile(id: String, state: State<'_, AppState>) -> Result<Str
     let profile_name = {
         // Find the profile first
         let profiles = state.0.connection_profiles.lock().unwrap();
-        let profile = profiles.iter().find(|p| p.id == id)
+        let profile = profiles
+            .iter()
+            .find(|p| p.id == id)
             .ok_or_else(|| format!("Profile with id '{}' not found", id))?;
-        
+
         profile.name.clone()
     };
-    
+
     // Update active profile
     {
         let mut active_id = state.0.active_profile_id.lock().unwrap();
         *active_id = Some(id.clone());
     }
-    
+
     // Update last_used timestamp
     {
         let mut profiles = state.0.connection_profiles.lock().unwrap();
         if let Some(p) = profiles.iter_mut().find(|p| p.id == id) {
-            p.last_used = Some(std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_secs());
+            p.last_used = Some(
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_secs(),
+            );
         }
     }
-    
+
     Ok(format!("Switched to profile: {}", profile_name))
 }
 
@@ -496,13 +529,13 @@ pub fn run() {
             active_profile_id: Mutex::new(None),
         })))
         .invoke_handler(tauri::generate_handler![
-            connect, 
-            subscribe, 
-            unsubscribe, 
-            disconnect, 
-            pin_topic, 
-            unpin_topic, 
-            get_history, 
+            connect,
+            subscribe,
+            unsubscribe,
+            disconnect,
+            pin_topic,
+            unpin_topic,
+            get_history,
             get_pinned_topics,
             get_connection_profiles,
             save_connection_profile,

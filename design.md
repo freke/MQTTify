@@ -850,3 +850,345 @@ This model ensures:
 The History View complements Live and Topic Tree views without overlapping responsibilities.
 
 ---
+
+## Testing Strategy
+
+MQTTify's testing approach prioritizes **end-to-end validation** of real-world scenarios using production-grade MQTT infrastructure.
+
+### Testing Philosophy
+
+- **Real Infrastructure**: Uses test.mosquitto.org instead of mocks
+- **End-to-End Focus**: Validates complete user workflows rather than isolated components
+- **Production Scenarios**: Tests actual MQTT protocol behavior, not simulated responses
+- **User Experience**: Ensures UI responds correctly to real network conditions
+
+---
+
+## Current Test Coverage
+
+### Backend Tests (Rust)
+**Location**: `src-tauri/tests/`
+
+#### Connection Management Tests
+- ✅ Unencrypted connections (port 1883)
+- ✅ Encrypted connections (port 8883) 
+- ✅ Authenticated connections (port 1884)
+- ✅ Connection errors and timeouts
+- ✅ Clean disconnect cycles
+- ✅ Concurrent connection handling
+
+#### Subscription Management Tests  
+- ✅ Simple and wildcard topic subscriptions
+- ✅ Multiple concurrent subscriptions
+- ✅ Subscription persistence after reconnection
+- ✅ Invalid topic handling
+- ✅ Unsubscribe workflows
+
+#### Message Handling Tests
+- ✅ Real-time message reception
+- ✅ Message size limit enforcement (10MB default)
+- ✅ Oversized message dropping (payload discard by design)
+- ✅ Message batching behavior (twice per second)
+- ✅ High-frequency message handling
+- ✅ Topic tree updates
+
+#### State Management Tests
+- ✅ Thread safety with concurrent access
+- ✅ Connection state consistency  
+- ✅ Memory cleanup on disconnect
+- ✅ Error recovery scenarios
+
+### Frontend Tests (Playwright)
+**Location**: `tests/e2e/`
+
+#### User Workflow Tests
+- ✅ Connection profile creation and management
+- ✅ Connection workflows across server configurations
+- ✅ Subscription management interface
+- ✅ Real-time message display
+- ✅ View switching (Live, Tree, History)
+- ✅ Topic pinning and history access
+
+#### Error Handling Tests
+- ✅ Network connection failures
+- ✅ Authentication and authorization errors
+- ✅ Connection interruption handling
+- ✅ Form validation edge cases
+- ✅ Concurrent operation conflicts
+
+---
+
+## Future Test Additions
+
+The following test expansions are planned as MQTTify evolves:
+
+### Advanced Connection Testing
+
+#### Last Will Testament Testing
+```rust
+// Backend test scenarios
+- Test LWT message publication on unexpected disconnect
+- Verify LWT topic configuration in connection profiles
+- Test retained message behavior with LWT
+- Validate LWT quality of service levels
+
+// Frontend test scenarios  
+- LWT configuration in connection forms
+- LWT message display in Live View
+- LWT topic handling in Topic Tree
+```
+
+#### Quality of Service Level Testing
+```rust
+// Multi-QoS subscription validation
+- Test QoS 0 (At most once) delivery
+- Test QoS 1 (At least once) delivery  
+- Test QoS 2 (Exactly once) delivery
+- Verify message ordering guarantees
+- Test QoS downgrade scenarios
+
+// Frontend QoS indicators
+- Display QoS level per message
+- QoS configuration in subscription UI
+- Visual differentiation of delivery guarantees
+```
+
+### Message Publishing Testing
+
+#### Publishing Interface Tests
+```typescript
+// Frontend publishing workflow tests
+- Message composition and validation
+- Topic selection for publishing
+- QoS level selection for publishing
+- Retained message flag configuration
+- Message size preview and validation
+
+// Backend publishing validation
+- Message format validation before sending
+- Topic syntax validation for publishing
+- Size limit enforcement before send
+- Error handling for publish failures
+```
+
+#### Publishing Integration Tests
+```rust
+// Publish-subscribe round-trip testing
+- Publish message and verify receipt
+- Test retained message behavior
+- Test message with different QoS levels
+- Test publishing to wildcard topics (should fail)
+- Verify publishing updates Topic Tree
+```
+
+### Performance and Load Testing
+
+#### High-Volume Message Testing
+```rust
+// Backend performance validation
+- Test with 1000+ messages/second
+- Memory usage under high load
+- Message batching performance
+- Connection stability under stress
+- Recovery from message flooding
+
+// Frontend performance under load
+- UI responsiveness with high message volume
+- Scroll performance in Live View
+- Tree view updates with many topics
+- Graph rendering performance in History
+```
+
+#### Resource Usage Testing
+```typescript
+// Frontend resource monitoring
+- Memory usage during extended sessions
+- CPU usage during message bursts
+- Battery usage on mobile platforms
+- Network bandwidth utilization
+
+// Backend resource validation
+- Thread pool efficiency
+- Memory allocation patterns
+- Connection pool management
+- Cleanup effectiveness under stress
+```
+
+### Security Testing
+
+#### Connection Security Tests
+```rust
+// TLS/SSL validation testing
+- Certificate verification scenarios
+- Invalid certificate handling
+- Self-signed certificate support
+- Certificate pinning behavior
+- Man-in-the-middle detection
+```
+
+#### Authentication Testing
+```typescript
+// Multi-credential scenarios
+- Username/password validation
+- Token-based authentication (if added)
+- Session persistence across reconnects
+- Credential storage security
+- Authentication failure recovery
+```
+
+### Configuration Testing
+
+#### Advanced Configuration Tests
+```typescript
+// Configuration page validation
+- Dynamic limit changes during active connection
+- Configuration persistence across restarts
+- Default setting restoration
+- Import/export of configuration
+- Configuration validation edge cases
+```
+
+#### Feature Flag Testing
+```rust
+// Feature toggle testing
+- Enable/disable experimental features
+- Feature interaction validation
+- Backward compatibility testing
+- Configuration migration scenarios
+```
+
+### Mobile Platform Testing
+
+#### Responsive Design Tests
+```typescript
+// Mobile-specific workflows
+- Touch interaction patterns
+- Screen size adaptation
+- Orientation change handling
+- Mobile connection management
+- Background operation behavior
+```
+
+#### Platform-Specific Features
+```typescript
+// Native integration testing
+- System notification integration
+- Background task management
+- Battery optimization features
+- Network state monitoring
+```
+
+### Accessibility Testing
+
+#### Screen Reader Support
+```typescript
+// Accessibility validation
+- Screen reader compatibility
+- Keyboard navigation testing
+- High contrast mode support
+- Font scaling behavior
+- Focus management in forms
+```
+
+### Internationalization Testing
+
+#### Localization Validation
+```typescript
+// Multi-language support
+- RTL language support
+- Character encoding handling
+- Date/time formatting localization
+- Number formatting localization
+- Error message translation accuracy
+```
+
+---
+
+## Test Infrastructure Evolution
+
+### Continuous Integration Testing
+
+#### Automated Test Pipelines
+```yaml
+# CI/CD test pipeline enhancements
+- Parallel test execution across environments
+- Automatic test environment provisioning
+- Test result aggregation and reporting
+- Performance regression detection
+- Cross-platform compatibility validation
+```
+
+#### Test Data Management
+```rust
+// Test isolation improvements
+- Dynamic test topic generation
+- Conflict prevention in parallel tests
+- Test cleanup automation
+- Test data versioning
+- Test fixture management
+```
+
+### Test Environment Expansion
+
+#### Private MQTT Broker Testing
+```rust
+// Local testing infrastructure
+- Mosquitto broker configuration testing
+- Custom broker scenarios
+- Network simulation capabilities
+- Fault injection testing
+- Performance benchmarking environment
+```
+
+#### Cloud Provider Testing
+```typescript
+// Multi-provider validation
+- AWS IoT Core testing
+- Azure IoT Hub testing  
+- Google Cloud IoT testing
+- Provider-specific feature testing
+- Cross-provider compatibility
+```
+
+---
+
+## Test Quality Metrics
+
+### Coverage Goals
+- **Backend**: 95%+ code coverage for MQTT operations
+- **Frontend**: 90%+ user workflow coverage
+- **Integration**: 100% critical path coverage
+- **Performance**: Baseline performance regression detection
+
+### Success Criteria
+- All tests pass consistently across environments
+- Test execution time under 10 minutes total
+- Zero flaky tests in CI/CD pipeline
+- Performance baselines established and monitored
+
+---
+
+## Testing Best Practices
+
+### Test Design Principles
+1. **Real Infrastructure**: Use actual MQTT brokers, not mocks
+2. **End-to-End Focus**: Test complete user scenarios
+3. **Isolation**: Each test should be independent
+4. **Deterministic**: Tests should produce consistent results
+5. **Maintainable**: Tests should be easy to understand and modify
+
+### Test Data Management
+1. **Unique Identifiers**: Use timestamps for test isolation
+2. **Cleanup**: Properly restore state after each test
+3. ** realistic Scenarios**: Test actual use cases, not edge cases only
+4. **Documentation**: Clear test purpose and expectations
+5. **Versioning**: Track test evolution with feature changes
+
+### Continuous Improvement
+1. **Regular Reviews**: Monthly test effectiveness assessment
+2. **Coverage Analysis**: Identify untested code paths
+3. **Performance Monitoring**: Track test execution trends
+4. **Tool Updates**: Keep testing frameworks current
+5. **Team Training**: Ensure test maintenance skills
+
+---
