@@ -1,0 +1,14 @@
+[package]
+name = "mqttify-tui"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "mqttify-tui"
+path = "src/main.rs"
+
+[dependencies]
+mqttify-core = { path = "../mqttify-core" }
+anyhow = "1"
+tokio = { workspace = true }

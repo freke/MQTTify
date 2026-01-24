@@ -59,12 +59,16 @@
   }
 </script>
 
-<div class="flex flex-col {depth > 0 ? 'ml-4 border-l border-gray-700' : ''}">
+<div
+  data-testid="topic-tree-node"
+  class="flex flex-col {depth > 0 ? 'ml-4 border-l border-gray-700' : ''}"
+>
   <div
     class="flex items-center gap-2 py-1 px-2 hover:bg-gray-800 rounded group transition-colors"
   >
     {#if Object.keys(node.children).length > 0}
       <button
+        data-testid="topic-expand-button"
         class="w-4 h-4 flex items-center justify-center text-gray-500 hover:text-blue-400 transition-transform duration-200 {open
           ? 'rotate-90'
           : ''}"
@@ -80,6 +84,7 @@
     {/if}
 
     <button
+      data-testid="topic-name"
       class="font-mono text-sm {node.latest_message
         ? 'text-blue-300'
         : 'text-gray-400'} hover:text-blue-400 transition-colors flex items-center gap-2"
@@ -88,6 +93,7 @@
       <span>{node.name}</span>
       {#if node.message_count > 0}
         <span
+          data-testid="topic-message-count"
           class="text-[10px] bg-gray-700 text-gray-400 px-1.5 py-0.5 rounded-full font-bold group-hover:bg-blue-900 group-hover:text-blue-300 transition-colors"
         >
           {node.message_count}
@@ -105,27 +111,32 @@
     {/if}
 
     {#if node.latest_message}
-      <span
-        class="text-[10px] text-gray-500 truncate ml-auto group-hover:hidden"
+      <div
+        data-testid="topic-payload-display"
+        class="ml-4 mt-1 p-2 bg-gray-900/50 rounded border border-gray-700"
       >
-        {new Date(node.latest_message.timestamp).toLocaleTimeString()}
-      </span>
-      <div class="hidden group-hover:flex ml-auto items-center gap-2">
-        <button
-          onclick={togglePin}
-          class="text-[10px] bg-blue-600 hover:bg-blue-500 text-white px-1 rounded transition"
-          title="Pin for History"
-        >
-          Pin
-        </button>
-        {#if !showPayload}
-          <span
-            class="text-[10px] text-gray-400 bg-gray-900 px-1 rounded truncate max-w-[150px]"
+        <div class="flex justify-between items-center mb-1">
+          <span class="text-[10px] text-gray-500"
+            >Latest Message &bull; {new Date(
+              node.latest_message.timestamp,
+            ).toLocaleTimeString()}</span
           >
-            {node.latest_message.is_oversized
-              ? "[OVERSIZED]"
-              : node.latest_message.payload}
-          </span>
+          <button
+            data-testid="topic-close-button"
+            onclick={() => (showPayload = false)}
+            class="text-[10px] text-gray-500 hover:text-gray-300"
+          >
+            Close
+          </button>
+        </div>
+        {#if node.latest_message.is_oversized}
+          <p class="text-[10px] text-orange-400">
+            📏 [Oversized: {node.latest_message.original_size} chars]
+          </p>
+        {:else}
+          <pre
+            class="font-mono text-xs text-blue-200 whitespace-pre-wrap break-all select-text">{node
+              .latest_message.payload}</pre>
         {/if}
       </div>
     {/if}

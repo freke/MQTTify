@@ -1,5 +1,3 @@
-mod test_utils;
-
 #[cfg(test)]
 mod tests {
     use serde_json::json;

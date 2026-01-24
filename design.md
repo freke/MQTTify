@@ -1,10 +1,8 @@
 ---
-
 ## Core Functionality
 
-This section defines the **minimum required functional behavior** of MQTTfy.  
+This section defines the **minimum required functional behavior** of MQTTfy.
 All agents should treat this as the baseline feature set that the architecture must support cleanly.
-
 ---
 
 ## MQTT Connection Management
@@ -14,6 +12,7 @@ All agents should treat this as the baseline feature set that the architecture m
 MQTTfy must allow the user to create and manage one or more MQTT connections.
 
 Each connection is defined by:
+
 - Broker address (host + port)
 - Transport (TCP, TLS)
 - Authentication parameters (if required)
@@ -21,12 +20,14 @@ Each connection is defined by:
 - Optional connection metadata (name/label)
 
 #### Backend Responsibilities
+
 - Establish and maintain the MQTT connection
 - Handle reconnects and connection failures
 - Track connection state explicitly (e.g. disconnected, connecting, connected, error)
 - Expose connection state to the frontend as part of periodic updates
 
 #### Frontend Responsibilities
+
 - Provide UI controls to:
   - Create a new connection
   - Connect / disconnect
@@ -42,11 +43,13 @@ Each connection is defined by:
 The user must be able to subscribe to **one or more MQTT topics** per connection.
 
 Topic subscriptions may include:
+
 - Exact topics
 - Wildcards (`+`, `#`)
 - Per-subscription QoS (if supported by the backend)
 
 #### Backend Responsibilities
+
 - Perform all subscribe operations
 - Track active subscriptions per connection
 - Validate subscription requests
@@ -56,6 +59,7 @@ Topic subscriptions may include:
 Subscriptions are authoritative in the backend; the frontend only reflects backend state.
 
 #### Frontend Responsibilities
+
 - Allow the user to:
   - Enter one or more topic filters
   - Request subscription creation
@@ -71,12 +75,14 @@ Subscriptions are authoritative in the backend; the frontend only reflects backe
 The user must be able to unsubscribe from previously subscribed topics.
 
 #### Backend Responsibilities
+
 - Perform unsubscribe operations against the MQTT broker
 - Remove or deactivate the subscription internally
 - Ensure that messages for unsubscribed topics are no longer processed
 - Update subscription and topic state accordingly
 
 #### Frontend Responsibilities
+
 - Provide clear UI actions to unsubscribe
 - Reflect subscription removal based on backend updates
 - Do not optimistically remove subscriptions without backend confirmation
@@ -95,25 +101,29 @@ Once subscribed:
 - Aggregated updates are sent to the frontend **twice per second**
 
 The frontend must assume:
+
 - Message delivery is batched
 - Not every MQTT message results in a UI-visible event
-- Ordering is preserved *within backend guarantees*, not per UI frame
+- Ordering is preserved _within backend guarantees_, not per UI frame
 
 ---
 
 ## Error Handling and Feedback
 
 ### Connection Errors
+
 - Connection failures must be surfaced to the frontend
 - Errors should be descriptive but concise
 - The backend decides retry behavior
 
 ### Subscription Errors
+
 - Invalid topic filters
 - Authorization failures
 - Broker rejections
 
 All such errors are:
+
 - Detected in the backend
 - Reported as structured status updates
 - Rendered by the frontend without interpretation
@@ -171,6 +181,7 @@ These principles must not be weakened by implementation shortcuts.
 The user must be able to enable message history for individual topics.
 
 When history is enabled for a topic:
+
 - Messages for that topic are retained beyond the active buffer
 - Retained messages remain retrievable for inspection
 - Retention limits may apply (see constraints below)
@@ -178,6 +189,7 @@ When history is enabled for a topic:
 ### Disabling History
 
 When history is disabled for a topic:
+
 - Messages for that topic are **not retained**
 - Messages exist only in the short-lived aggregation buffer
 - Once the buffer rotates, messages are permanently lost
@@ -237,11 +249,13 @@ The frontend must clearly communicate history behavior to the user.
 ### Explicit Trade-offs
 
 MQTTfy intentionally favors:
+
 - Predictable performance
 - Bounded memory usage
 - Explicit user control
 
 Over:
+
 - Implicit message retention
 - Automatic persistence
 - Best-effort recovery
@@ -314,11 +328,13 @@ The UI must not attempt to fetch or reconstruct dropped payloads.
 ### Enforcement
 
 The backend is solely responsible for:
+
 - Determining message size
 - Comparing against configured limits
 - Dropping payload data when limits are exceeded
 
 Oversized detection must occur **before**:
+
 - Buffer insertion
 - History retention
 - Any frontend-visible message processing
@@ -340,6 +356,7 @@ The frontend must:
 - Communicate that data was dropped due to size limits
 
 The frontend must not:
+
 - Attempt to override size limits
 - Cache oversized payloads
 - Infer payload content
@@ -370,6 +387,7 @@ Configuration is explicit and user-controlled.
 - Enforce hard safety limits if required
 
 Configuration changes must:
+
 - Take effect without restarting the application (where possible)
 - Never corrupt existing state
 - Never retroactively restore dropped data
@@ -385,6 +403,7 @@ The frontend must:
 - Reflect current backend configuration state accurately
 
 The frontend must not:
+
 - Enforce limits independently
 - Assume defaults without backend confirmation
 
@@ -428,6 +447,7 @@ The backend remains the single source of truth for topic structure and message s
 The Live Message View is designed for real-time inspection of incoming MQTT traffic.
 
 It prioritizes:
+
 - Temporal order
 - Message flow visibility
 - Recent activity
@@ -475,6 +495,7 @@ The frontend must not attempt to display partial payloads.
 The Topic Tree View provides a **structured, state-oriented** view of MQTT data.
 
 It answers the question:
+
 > “What is the latest known value for each topic?”
 
 ---
@@ -492,6 +513,7 @@ Each leaf node represents a topic with a known latest value.
 ### Latest Value Semantics
 
 For each topic:
+
 - Only the **most recent message** is shown
 - This value may come from:
   - Retained history (if enabled)
@@ -511,6 +533,7 @@ If the latest message for a topic is oversized:
 - Metadata (topic name, timestamp, size indicator) may still be shown
 
 This marking persists until:
+
 - A non-oversized message arrives for the topic
 - Or the topic is removed/reset
 
@@ -526,6 +549,7 @@ The backend must:
 - Provide a tree representation suitable for rendering
 
 The backend must ensure:
+
 - Alphabetical ordering is deterministic
 - Oversized flags are correctly propagated
 - Tree updates are included in periodic updates (2× per second)
@@ -542,6 +566,7 @@ The frontend must:
 - Allow users to expand and collapse tree nodes
 
 The frontend must not:
+
 - Infer topic hierarchy independently
 - Store historical values outside backend state
 - Merge data across updates
@@ -552,12 +577,12 @@ The frontend must not:
 
 Both views operate on the same underlying data but present it differently:
 
-| Aspect                | Live View                    | Topic Tree View              |
-|----------------------|------------------------------|------------------------------|
-| Ordering             | Time-based (latest first)    | Alphabetical tree order      |
-| Message history      | Buffer-limited               | Latest value only            |
-| Oversized payloads   | Dropped, marked              | Dropped, marked              |
-| Persistence          | Ephemeral                    | Depends on history settings  |
+| Aspect             | Live View                 | Topic Tree View             |
+| ------------------ | ------------------------- | --------------------------- |
+| Ordering           | Time-based (latest first) | Alphabetical tree order     |
+| Message history    | Buffer-limited            | Latest value only           |
+| Oversized payloads | Dropped, marked           | Dropped, marked             |
+| Persistence        | Ephemeral                 | Depends on history settings |
 
 ---
 
@@ -715,6 +740,7 @@ History is available **only** for topics that the user has pinned and for which 
 ### Purpose of Pinning
 
 Pinning a topic indicates explicit user intent to:
+
 - Retain message history for that topic
 - Make the topic available in the History View
 - Treat the topic as significant over time
@@ -770,10 +796,12 @@ If a topic’s payload is determined to be a **simple numeric value**:
 - The backend determines numeric eligibility
 
 Examples of numeric payloads:
+
 - Integers
 - Floating-point values
 
 Non-numeric or complex payloads:
+
 - Are shown as raw values
 - Are not graphed
 
@@ -867,17 +895,20 @@ MQTTify's testing approach prioritizes **end-to-end validation** of real-world s
 ## Current Test Coverage
 
 ### Backend Tests (Rust)
+
 **Location**: `src-tauri/tests/`
 
 #### Connection Management Tests
+
 - ✅ Unencrypted connections (port 1883)
-- ✅ Encrypted connections (port 8883) 
+- ✅ Encrypted connections (port 8883)
 - ✅ Authenticated connections (port 1884)
 - ✅ Connection errors and timeouts
 - ✅ Clean disconnect cycles
 - ✅ Concurrent connection handling
 
-#### Subscription Management Tests  
+#### Subscription Management Tests
+
 - ✅ Simple and wildcard topic subscriptions
 - ✅ Multiple concurrent subscriptions
 - ✅ Subscription persistence after reconnection
@@ -885,6 +916,7 @@ MQTTify's testing approach prioritizes **end-to-end validation** of real-world s
 - ✅ Unsubscribe workflows
 
 #### Message Handling Tests
+
 - ✅ Real-time message reception
 - ✅ Message size limit enforcement (10MB default)
 - ✅ Oversized message dropping (payload discard by design)
@@ -893,15 +925,18 @@ MQTTify's testing approach prioritizes **end-to-end validation** of real-world s
 - ✅ Topic tree updates
 
 #### State Management Tests
+
 - ✅ Thread safety with concurrent access
-- ✅ Connection state consistency  
+- ✅ Connection state consistency
 - ✅ Memory cleanup on disconnect
 - ✅ Error recovery scenarios
 
 ### Frontend Tests (Playwright)
+
 **Location**: `tests/e2e/`
 
 #### User Workflow Tests
+
 - ✅ Connection profile creation and management
 - ✅ Connection workflows across server configurations
 - ✅ Subscription management interface
@@ -910,6 +945,7 @@ MQTTify's testing approach prioritizes **end-to-end validation** of real-world s
 - ✅ Topic pinning and history access
 
 #### Error Handling Tests
+
 - ✅ Network connection failures
 - ✅ Authentication and authorization errors
 - ✅ Connection interruption handling
@@ -925,6 +961,7 @@ The following test expansions are planned as MQTTify evolves:
 ### Advanced Connection Testing
 
 #### Last Will Testament Testing
+
 ```rust
 // Backend test scenarios
 - Test LWT message publication on unexpected disconnect
@@ -932,17 +969,18 @@ The following test expansions are planned as MQTTify evolves:
 - Test retained message behavior with LWT
 - Validate LWT quality of service levels
 
-// Frontend test scenarios  
+// Frontend test scenarios
 - LWT configuration in connection forms
 - LWT message display in Live View
 - LWT topic handling in Topic Tree
 ```
 
 #### Quality of Service Level Testing
+
 ```rust
 // Multi-QoS subscription validation
 - Test QoS 0 (At most once) delivery
-- Test QoS 1 (At least once) delivery  
+- Test QoS 1 (At least once) delivery
 - Test QoS 2 (Exactly once) delivery
 - Verify message ordering guarantees
 - Test QoS downgrade scenarios
@@ -956,6 +994,7 @@ The following test expansions are planned as MQTTify evolves:
 ### Message Publishing Testing
 
 #### Publishing Interface Tests
+
 ```typescript
 // Frontend publishing workflow tests
 - Message composition and validation
@@ -972,6 +1011,7 @@ The following test expansions are planned as MQTTify evolves:
 ```
 
 #### Publishing Integration Tests
+
 ```rust
 // Publish-subscribe round-trip testing
 - Publish message and verify receipt
@@ -984,6 +1024,7 @@ The following test expansions are planned as MQTTify evolves:
 ### Performance and Load Testing
 
 #### High-Volume Message Testing
+
 ```rust
 // Backend performance validation
 - Test with 1000+ messages/second
@@ -1000,6 +1041,7 @@ The following test expansions are planned as MQTTify evolves:
 ```
 
 #### Resource Usage Testing
+
 ```typescript
 // Frontend resource monitoring
 - Memory usage during extended sessions
@@ -1017,6 +1059,7 @@ The following test expansions are planned as MQTTify evolves:
 ### Security Testing
 
 #### Connection Security Tests
+
 ```rust
 // TLS/SSL validation testing
 - Certificate verification scenarios
@@ -1027,6 +1070,7 @@ The following test expansions are planned as MQTTify evolves:
 ```
 
 #### Authentication Testing
+
 ```typescript
 // Multi-credential scenarios
 - Username/password validation
@@ -1039,6 +1083,7 @@ The following test expansions are planned as MQTTify evolves:
 ### Configuration Testing
 
 #### Advanced Configuration Tests
+
 ```typescript
 // Configuration page validation
 - Dynamic limit changes during active connection
@@ -1049,6 +1094,7 @@ The following test expansions are planned as MQTTify evolves:
 ```
 
 #### Feature Flag Testing
+
 ```rust
 // Feature toggle testing
 - Enable/disable experimental features
@@ -1060,6 +1106,7 @@ The following test expansions are planned as MQTTify evolves:
 ### Mobile Platform Testing
 
 #### Responsive Design Tests
+
 ```typescript
 // Mobile-specific workflows
 - Touch interaction patterns
@@ -1070,6 +1117,7 @@ The following test expansions are planned as MQTTify evolves:
 ```
 
 #### Platform-Specific Features
+
 ```typescript
 // Native integration testing
 - System notification integration
@@ -1081,6 +1129,7 @@ The following test expansions are planned as MQTTify evolves:
 ### Accessibility Testing
 
 #### Screen Reader Support
+
 ```typescript
 // Accessibility validation
 - Screen reader compatibility
@@ -1093,6 +1142,7 @@ The following test expansions are planned as MQTTify evolves:
 ### Internationalization Testing
 
 #### Localization Validation
+
 ```typescript
 // Multi-language support
 - RTL language support
@@ -1109,6 +1159,7 @@ The following test expansions are planned as MQTTify evolves:
 ### Continuous Integration Testing
 
 #### Automated Test Pipelines
+
 ```yaml
 # CI/CD test pipeline enhancements
 - Parallel test execution across environments
@@ -1119,6 +1170,7 @@ The following test expansions are planned as MQTTify evolves:
 ```
 
 #### Test Data Management
+
 ```rust
 // Test isolation improvements
 - Dynamic test topic generation
@@ -1131,6 +1183,7 @@ The following test expansions are planned as MQTTify evolves:
 ### Test Environment Expansion
 
 #### Private MQTT Broker Testing
+
 ```rust
 // Local testing infrastructure
 - Mosquitto broker configuration testing
@@ -1141,10 +1194,11 @@ The following test expansions are planned as MQTTify evolves:
 ```
 
 #### Cloud Provider Testing
+
 ```typescript
 // Multi-provider validation
 - AWS IoT Core testing
-- Azure IoT Hub testing  
+- Azure IoT Hub testing
 - Google Cloud IoT testing
 - Provider-specific feature testing
 - Cross-provider compatibility
@@ -1155,12 +1209,14 @@ The following test expansions are planned as MQTTify evolves:
 ## Test Quality Metrics
 
 ### Coverage Goals
+
 - **Backend**: 95%+ code coverage for MQTT operations
 - **Frontend**: 90%+ user workflow coverage
 - **Integration**: 100% critical path coverage
 - **Performance**: Baseline performance regression detection
 
 ### Success Criteria
+
 - All tests pass consistently across environments
 - Test execution time under 10 minutes total
 - Zero flaky tests in CI/CD pipeline
@@ -1171,6 +1227,7 @@ The following test expansions are planned as MQTTify evolves:
 ## Testing Best Practices
 
 ### Test Design Principles
+
 1. **Real Infrastructure**: Use actual MQTT brokers, not mocks
 2. **End-to-End Focus**: Test complete user scenarios
 3. **Isolation**: Each test should be independent
@@ -1178,6 +1235,7 @@ The following test expansions are planned as MQTTify evolves:
 5. **Maintainable**: Tests should be easy to understand and modify
 
 ### Test Data Management
+
 1. **Unique Identifiers**: Use timestamps for test isolation
 2. **Cleanup**: Properly restore state after each test
 3. ** realistic Scenarios**: Test actual use cases, not edge cases only
@@ -1185,6 +1243,7 @@ The following test expansions are planned as MQTTify evolves:
 5. **Versioning**: Track test evolution with feature changes
 
 ### Continuous Improvement
+
 1. **Regular Reviews**: Monthly test effectiveness assessment
 2. **Coverage Analysis**: Identify untested code paths
 3. **Performance Monitoring**: Track test execution trends

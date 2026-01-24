@@ -3,3 +3,10 @@
 // See: https://svelte.dev/docs/kit/single-page-apps
 // See: https://v2.tauri.app/start/frontend/sveltekit/ for more info
 export const ssr = false;
+
+export async function load() {
+  if (import.meta.env.VITE_MOCK_BACKEND === "true") {
+    const { setupMocks } = await import("$lib/mocks/backend");
+    setupMocks();
+  }
+}

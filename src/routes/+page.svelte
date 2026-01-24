@@ -103,6 +103,20 @@
       },
     );
 
+    const unlistenStatus = listen<{ status: string; message: string }>(
+      "mqtt://status",
+      (event) => {
+        console.log("Status event received:", event.payload);
+        if (event.payload.status === "connected") {
+          connectionState = "connected";
+          status = event.payload.message;
+        } else if (event.payload.status === "disconnected") {
+          connectionState = "disconnected";
+          status = event.payload.message;
+        }
+      },
+    );
+
     const unlistenAll = listen<any>("*", (event) => {
       if (
         event.event.startsWith("mqtt://") &&
@@ -120,6 +134,7 @@
       unlistenTree.then((fn) => fn());
       unlistenPinned.then((fn) => fn());
       unlistenSubscriptions.then((fn) => fn());
+      unlistenStatus.then((fn) => fn());
       unlistenAll.then((fn) => fn());
     };
   });
