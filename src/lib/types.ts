@@ -12,6 +12,7 @@ export interface TopicNode {
   latest_message: MqttMessage | null;
   children: Record<string, TopicNode>;
   has_oversized: boolean;
+  message_count: number;
 }
 
 export type ConnectionState = "disconnected" | "connecting" | "connected";

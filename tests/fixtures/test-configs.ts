@@ -103,6 +103,14 @@ export class TestHelpers {
       await page.fill('[data-testid="connection-password"]', config.password);
     }
 
+    if (config.keep_alive || config.max_packet_size_mb || config.use_tls) {
+      // Toggle advanced settings if not visible
+      const isAdvancedVisible = await page.isVisible('[data-testid="connection-keep-alive"]').catch(() => false);
+      if (!isAdvancedVisible) {
+        await page.click('button:has-text("Advanced Settings")');
+      }
+    }
+
     if (config.use_tls) {
       await page.check('[data-testid="connection-use-tls"]');
     }
@@ -132,8 +140,8 @@ export class TestHelpers {
   }
 
   static async createTestConnection(page: any, config: TestMqttConfig): Promise<void> {
-    // Navigate to connections page
-    await page.click('[data-testid="nav-connections"]');
+    // Navigate to connections page via Manage button
+    await page.click('[data-testid="manage-connections"]');
     await page.waitForURL('**/connections');
 
     // Click add new connection
@@ -145,8 +153,18 @@ export class TestHelpers {
     // Save the connection
     await page.click('[data-testid="save-connection-button"]');
 
-    // Wait for the connection to appear in the list
+    // Connection should appear in list
     await page.waitForSelector(`[data-testid="connection-${config.name}"]`);
+
+    // In mocked mode, we should select the newly created connection
+    // The option label is "${config.name} (${config.host}:${config.port})"
+    const optionLabel = `${config.name} (${config.host}:${config.port})`;
+
+    // Go back to client page
+    await page.click('text=Back to Client');
+    await page.waitForURL('**/');
+
+    await page.selectOption('[data-testid="connection-selector"]', { label: optionLabel });
   }
 
   static async connectToServer(page: any, connectionName: string): Promise<void> {

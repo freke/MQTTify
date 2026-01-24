@@ -7,6 +7,7 @@
   import MessageItem from "$lib/components/MessageItem.svelte";
   import TopicTreeComponent from "$lib/components/TopicTree.svelte";
   import ConnectionSelector from "$lib/components/connections/ConnectionSelector.svelte";
+  import SettingsOverlay from "$lib/components/SettingsOverlay.svelte";
   import type {
     ConnectionState,
     Message,
@@ -30,6 +31,8 @@
   let isPaused = $state(false);
   let pausedMessages = $state<Message[]>([]);
   let pausedTree = $state<TopicNode | null>(null);
+
+  let isSettingsOpen = $state(false);
 
   async function refreshPinned() {
     try {
@@ -206,13 +209,13 @@
 
 <main
   class="w-full h-screen p-4 flex flex-col bg-gray-900 text-white overflow-hidden"
-  data-testid="app-root"
 >
   <div class="w-full flex justify-between items-center mb-4 flex-shrink-0">
     <h1 class="text-3xl font-bold text-blue-400">MQTTify</h1>
-    <a
-      href="/settings"
-      class="text-gray-400 hover:text-blue-400 transition flex items-center gap-2"
+    <button
+      onclick={() => (isSettingsOpen = true)}
+      class="text-gray-400 hover:text-blue-400 transition flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-800"
+      data-testid="open-settings"
     >
       <svg
         class="w-5 h-5"
@@ -234,7 +237,7 @@
         ></path>
       </svg>
       Settings
-    </a>
+    </button>
   </div>
 
   <!-- Connection Selector -->
@@ -248,7 +251,10 @@
     </div>
   {:else}
     <!-- Connected State -->
-    <div class="w-full flex-1 flex flex-col gap-4 overflow-hidden">
+    <div
+      class="w-full flex-1 flex flex-col gap-4 overflow-hidden"
+      data-testid="connected-view"
+    >
       <!-- Subscription Form -->
       <div
         class="bg-gray-800 p-4 rounded-lg shadow-lg flex gap-2 items-end flex-shrink-0"
@@ -334,6 +340,7 @@
               ? 'bg-gray-800 text-blue-400 border-b-2 border-blue-400'
               : 'bg-gray-900 text-gray-500 hover:bg-gray-800'}"
             onclick={() => (activeView = "live")}
+            data-testid="view-live"
           >
             Live View
           </button>
@@ -343,6 +350,7 @@
               ? 'bg-gray-800 text-blue-400 border-b-2 border-blue-400'
               : 'bg-gray-900 text-gray-500 hover:bg-gray-800'}"
             onclick={() => (activeView = "tree")}
+            data-testid="view-tree"
           >
             Topic Tree
           </button>
@@ -352,6 +360,7 @@
               ? 'bg-gray-800 text-blue-400 border-b-2 border-blue-400'
               : 'bg-gray-900 text-gray-500 hover:bg-gray-800'}"
             onclick={() => (activeView = "history")}
+            data-testid="view-history"
           >
             History
           </button>
@@ -566,6 +575,10 @@
       {status}
     </p>
   {/if}
+  <SettingsOverlay
+    isOpen={isSettingsOpen}
+    onClose={() => (isSettingsOpen = false)}
+  />
 </main>
 
 <style>

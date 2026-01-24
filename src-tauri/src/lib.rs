@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tauri::{Emitter, State};
+use tauri::{Emitter, Manager, State};
 
 const MAX_MESSAGE_SIZE: usize = 1000; // Maximum message size before truncation
 
@@ -13,6 +13,7 @@ struct TopicNode {
     latest_message: Option<MqttMessage>,
     children: BTreeMap<String, TopicNode>,
     has_oversized: bool,
+    message_count: u64,
 }
 
 impl TopicNode {
@@ -22,10 +23,13 @@ impl TopicNode {
             latest_message: None,
             children: BTreeMap::new(),
             has_oversized: false,
+            message_count: 0,
         }
     }
 
     fn insert_message(&mut self, topic_path: &[&str], message: MqttMessage) {
+        self.message_count += 1;
+
         if topic_path.is_empty() {
             if message.is_oversized {
                 self.has_oversized = true;
@@ -407,34 +411,38 @@ async fn get_pinned_topics(state: State<'_, AppState>) -> Result<Vec<String>, St
     Ok(state.0.pinned_topics.lock().unwrap().clone())
 }
 
-#[tauri::command]
-async fn disconnect(state: State<'_, AppState>) -> Result<String, String> {
+async fn internal_disconnect(state: &SharedState) -> Result<String, String> {
     println!("Disconnecting and cleaning up...");
 
     let client = {
-        let mut client_guard = state.0.client.lock().map_err(|e| e.to_string())?;
+        let mut client_guard = state.client.lock().map_err(|e| e.to_string())?;
         client_guard.take()
     };
 
     if let Some(client) = client {
         // Set connected to false FIRST to signal loops to stop
-        *state.0.connected.lock().map_err(|e| e.to_string())? = false;
+        *state.connected.lock().map_err(|e| e.to_string())? = false;
 
         // Disconnect the MQTT client (best effort)
         let _ = client.disconnect().await;
 
         // Clean up state
-        state.0.message_buffer.lock().unwrap().clear();
-        state.0.subscribed_topics.lock().unwrap().clear();
-        state.0.pinned_topics.lock().unwrap().clear();
-        state.0.history.lock().unwrap().clear();
-        *state.0.topic_tree.lock().unwrap() = TopicNode::new("root".to_string());
+        state.message_buffer.lock().unwrap().clear();
+        state.subscribed_topics.lock().unwrap().clear();
+        state.pinned_topics.lock().unwrap().clear();
+        state.history.lock().unwrap().clear();
+        *state.topic_tree.lock().unwrap() = TopicNode::new("root".to_string());
 
         println!("Disconnected and cleaned up successfully");
         Ok("Disconnected".to_string())
     } else {
         Err("Not connected".to_string())
     }
+}
+
+#[tauri::command]
+async fn disconnect(state: State<'_, AppState>) -> Result<String, String> {
+    internal_disconnect(&state.0).await
 }
 
 #[tauri::command]
@@ -542,6 +550,25 @@ pub fn run() {
             delete_connection_profile,
             switch_to_profile
         ])
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { .. } = event {
+                let state = window.state::<AppState>();
+                let state_clone = state.0.clone();
+                
+                // Signal loops to stop
+                if let Ok(mut connected) = state_clone.connected.lock() {
+                    *connected = false;
+                }
+
+                // Perform async cleanup before exit
+                let _ = tauri::async_runtime::block_on(async move {
+                    internal_disconnect(&state_clone).await
+                });
+
+                // Force exit to ensure all background threads (MQTT, batching) are killed
+                window.app_handle().exit(0);
+            }
+        })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

@@ -109,6 +109,7 @@
         <button
           onclick={handleNewProfile}
           class="bg-green-600 hover:bg-green-500 text-white font-bold py-2 px-6 rounded transition"
+          data-testid="add-connection-button"
         >
           + New Connection
         </button>
@@ -165,6 +166,7 @@
           {#each filteredProfiles as profile}
             <div
               class="bg-gray-800 rounded-lg p-6 border border-gray-700 hover:border-blue-600 transition"
+              data-testid="connection-{profile.name}"
             >
               <div class="flex justify-between items-start">
                 <div class="flex-1">
@@ -229,6 +231,7 @@
                       onclick={() => handleSetActiveProfile(profile)}
                       disabled={profile.is_active}
                       class="px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:bg-gray-700 disabled:cursor-not-allowed text-white text-sm font-medium rounded transition"
+                      data-testid="connection-{profile.name}-connect"
                     >
                       {profile.is_active ? "Currently Active" : "Set Active"}
                     </button>

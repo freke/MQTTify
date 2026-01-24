@@ -13,7 +13,10 @@
     "test": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:e2e:debug": "playwright test --debug"
+    "test:e2e:debug": "playwright test --debug",
+    "test:frontend": "MOCK_BACKEND=true playwright test --project=mocked",
+    "test:frontend:ui": "MOCK_BACKEND=true playwright test --project=mocked --ui",
+    "test:frontend:debug": "MOCK_BACKEND=true playwright test --project=mocked --debug"
   },
   "license": "MIT",
   "dependencies": {

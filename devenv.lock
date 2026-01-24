@@ -3,10 +3,10 @@
     "devenv": {
       "locked": {
         "dir": "src/modules",
-        "lastModified": 1769080719,
+        "lastModified": 1769201893,
         "owner": "cachix",
         "repo": "devenv",
-        "rev": "a13cd68223ccb1c50aa9c253504463fda67e6554",
+        "rev": "685a86068d3a7f9b04e18340187e288413cb5887",
         "type": "github"
       },
       "original": {
@@ -109,10 +109,10 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1769144927,
+        "lastModified": 1769237958,
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "7c3f8fd556c73e62ddb41c4bbb8b4d96e3b6d39b",
+        "rev": "b6e6a01798f5d6a4985c80d31d3ceea21d146ec1",
         "type": "github"
       },
       "original": {

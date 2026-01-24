@@ -2,6 +2,7 @@
   import { connectionsStore } from "$lib/stores/connections";
   import type { ConnectionProfile, ConnectionState } from "$lib/types";
   import { onMount } from "svelte";
+  import { goto } from "$app/navigation";
 
   export let connectionState: ConnectionState = "disconnected";
   export let onConnect: (profile: ConnectionProfile) => Promise<void>;
@@ -33,7 +34,7 @@
   }
 
   function openConnectionManager() {
-    window.location.href = "/connections";
+    goto("/connections");
   }
 </script>
 
@@ -61,13 +62,6 @@
             <option value="" disabled>No profiles available</option>
           {/if}
         </select>
-        <button
-          onclick={openConnectionManager}
-          class="px-3 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded transition text-sm"
-          title="Manage Connections"
-        >
-          ⚙️
-        </button>
       </div>
     </div>
 
@@ -102,11 +96,25 @@
           {/if}
         </button>
         <button
-          onclick={() => (window.location.href = "/connections?action=new")}
-          class="px-4 py-2 bg-green-600 hover:bg-green-500 text-white font-bold rounded transition"
-          title="Add New Connection"
+          onclick={openConnectionManager}
+          class="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white font-bold rounded transition flex items-center gap-2"
+          title="Manage Connections"
+          data-testid="manage-connections"
         >
-          +
+          <svg
+            class="w-5 h-5"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"
+            />
+          </svg>
+          Manage
         </button>
       {:else}
         <button
@@ -114,13 +122,6 @@
           class="flex-1 bg-red-600 hover:bg-red-500 text-white font-bold py-2 px-4 rounded transition"
         >
           Disconnect
-        </button>
-        <button
-          onclick={openConnectionManager}
-          class="px-4 py-2 bg-gray-600 hover:bg-gray-500 text-white font-bold rounded transition"
-          title="Manage Connections"
-        >
-          ⚙️
         </button>
       {/if}
     </div>

@@ -1,0 +1,57 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e2]:
+  - main [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e6]:
+        - heading "Connection Manager" [level=1] [ref=e7]
+        - generic [ref=e8]:
+          - link "← Back to Client" [ref=e9] [cursor=pointer]:
+            - /url: /
+          - button "+ New Connection" [ref=e10]
+      - textbox "Search connections by name, host, or client ID..." [ref=e12]
+      - generic [ref=e14]:
+        - heading "New Connection Profile" [level=2] [ref=e15]
+        - generic [ref=e16]:
+          - generic [ref=e17]:
+            - generic [ref=e18]:
+              - heading "Basic Settings" [level=3] [ref=e19]
+              - generic [ref=e20]:
+                - generic [ref=e21]:
+                  - generic [ref=e22]: Profile Name *
+                  - textbox "Profile Name *" [active] [ref=e23]:
+                    - /placeholder: My MQTT Broker
+                - generic [ref=e24]:
+                  - generic [ref=e25]: Host *
+                  - textbox "Host *" [ref=e26]:
+                    - /placeholder: localhost
+                    - text: localhost
+                - generic [ref=e27]:
+                  - generic [ref=e28]: Port *
+                  - textbox "Port *" [ref=e29]: "1883"
+                - generic [ref=e30]:
+                  - generic [ref=e31]: Client ID *
+                  - generic [ref=e32]:
+                    - textbox "Client ID *" [ref=e33]:
+                      - /placeholder: mqttify_client
+                    - button "🎲" [ref=e34]
+            - generic [ref=e35]:
+              - heading "Authentication" [level=3] [ref=e36]
+              - generic [ref=e37]:
+                - generic [ref=e38]:
+                  - generic [ref=e39]: Username (optional)
+                  - textbox "Username (optional)" [ref=e40]:
+                    - /placeholder: username
+                - generic [ref=e41]:
+                  - generic [ref=e42]: Password (optional)
+                  - textbox "Password (optional)" [ref=e43]:
+                    - /placeholder: password
+            - button "▶ Advanced Settings" [ref=e45]:
+              - generic [ref=e46]: ▶
+              - text: Advanced Settings
+          - generic [ref=e47]:
+            - button "Create Profile" [ref=e48]
+            - button "Cancel" [ref=e49]
+  - generic [ref=e50]: Tauri + SvelteKit App
+```

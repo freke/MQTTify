@@ -82,10 +82,17 @@
     <button
       class="font-mono text-sm {node.latest_message
         ? 'text-blue-300'
-        : 'text-gray-400'} hover:text-blue-400 transition-colors"
+        : 'text-gray-400'} hover:text-blue-400 transition-colors flex items-center gap-2"
       onclick={togglePayload}
     >
-      {node.name}
+      <span>{node.name}</span>
+      {#if node.message_count > 0}
+        <span
+          class="text-[10px] bg-gray-700 text-gray-400 px-1.5 py-0.5 rounded-full font-bold group-hover:bg-blue-900 group-hover:text-blue-300 transition-colors"
+        >
+          {node.message_count}
+        </span>
+      {/if}
     </button>
 
     {#if node.has_oversized}

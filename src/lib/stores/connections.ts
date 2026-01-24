@@ -42,13 +42,13 @@ function createConnectionsStore() {
       created_at: Date.now(),
       is_active: false,
     };
-    
+
     update(state => ({
       ...state,
       profiles: [defaultProfile],
       activeProfileId: defaultProfile.id,
     }));
-    
+
     saveToLocalStorage();
   }
 
@@ -62,42 +62,71 @@ function createConnectionsStore() {
   }
 
   async function loadProfiles(): Promise<void> {
-    update(state => ({ ...state, isLoading: true }));
+    update((state) => ({ ...state, isLoading: true }));
 
     try {
       // Try to load from backend first
-      const backendProfiles = await invoke<ConnectionProfile[]>("get_connection_profiles");
+      const backendProfiles = await invoke<ConnectionProfile[]>(
+        "get_connection_profiles",
+      );
 
-      if (backendProfiles.length > 0) {
-        update(state => ({
-          ...state,
-          profiles: backendProfiles,
-          isLoading: false,
-        }));
+      if (backendProfiles && Array.isArray(backendProfiles)) {
+        if (backendProfiles.length > 0) {
+          update((state) => {
+            const activeId = state.activeProfileId;
+            const stillExists = backendProfiles.some((p) => p.id === activeId);
 
-        saveToLocalStorage();
+            return {
+              ...state,
+              profiles: backendProfiles,
+              activeProfileId: stillExists ? activeId : backendProfiles[0].id,
+              isLoading: false,
+            };
+          });
+
+          saveToLocalStorage();
+        } else {
+          // Backend is empty. Check if we have local profiles to sync UP to backend.
+          let currentState: ConnectionProfilesState | undefined;
+          const unsub = subscribe((s) => (currentState = s));
+          unsub();
+
+          if (currentState && currentState.profiles.length > 0) {
+            console.warn(
+              "Backend is empty but local storage has profiles. Syncing local profiles to backend...",
+            );
+            for (const profile of currentState.profiles) {
+              try {
+                await invoke("save_connection_profile", { profile });
+              } catch (e) {
+                console.error("Failed to sync profile to backend:", e);
+              }
+            }
+          }
+          update((state) => ({ ...state, isLoading: false }));
+        }
       } else {
-        // Backend is empty, keep localStorage profiles
-        update(state => ({ ...state, isLoading: false }));
+        // Backend returned nothing or invalid data
+        update((state) => ({ ...state, isLoading: false }));
       }
     } catch (error) {
       console.error("Failed to load profiles from backend:", error);
-      // Fall back to localStorage
-      update(state => ({ ...state, isLoading: false }));
+      // Fall back to localStorage (which is already loaded into state)
+      update((state) => ({ ...state, isLoading: false }));
     }
   }
 
   async function saveProfile(profile: ConnectionProfile): Promise<void> {
     try {
       await invoke("save_connection_profile", { profile });
-      
+
       update(state => ({
         ...state,
         profiles: state.profiles.some(p => p.id === profile.id)
           ? state.profiles.map(p => p.id === profile.id ? profile : p)
           : [...state.profiles, profile],
       }));
-      
+
       saveToLocalStorage();
     } catch (error) {
       console.error("Failed to save profile:", error);
@@ -115,13 +144,13 @@ function createConnectionsStore() {
   async function deleteProfile(id: string): Promise<void> {
     try {
       await invoke("delete_connection_profile", { id });
-      
+
       update(state => ({
         ...state,
         profiles: state.profiles.filter(p => p.id !== id),
         activeProfileId: state.activeProfileId === id ? null : state.activeProfileId,
       }));
-      
+
       saveToLocalStorage();
     } catch (error) {
       console.error("Failed to delete profile:", error);
@@ -138,7 +167,7 @@ function createConnectionsStore() {
   async function setActiveProfile(id: string): Promise<void> {
     try {
       await invoke("switch_to_profile", { id });
-      
+
       update(state => ({
         ...state,
         activeProfileId: id,
@@ -148,7 +177,7 @@ function createConnectionsStore() {
           last_used: p.id === id ? Date.now() : p.last_used,
         })),
       }));
-      
+
       saveToLocalStorage();
     } catch (error) {
       console.error("Failed to switch profile:", error);
