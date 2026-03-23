@@ -11,7 +11,8 @@ const defaultState: ConnectionProfilesState = {
 };
 
 function createConnectionsStore() {
-  const { subscribe, set, update } = writable<ConnectionProfilesState>(defaultState);
+  const { subscribe, set, update } =
+    writable<ConnectionProfilesState>(defaultState);
 
   // Load from localStorage on initialization
   if (typeof window !== "undefined") {
@@ -43,7 +44,7 @@ function createConnectionsStore() {
       is_active: false,
     };
 
-    update(state => ({
+    update((state) => ({
       ...state,
       profiles: [defaultProfile],
       activeProfileId: defaultProfile.id,
@@ -53,7 +54,7 @@ function createConnectionsStore() {
   }
 
   function saveToLocalStorage() {
-    update(state => {
+    update((state) => {
       if (typeof window !== "undefined") {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       }
@@ -120,10 +121,10 @@ function createConnectionsStore() {
     try {
       await invoke("save_connection_profile", { profile });
 
-      update(state => ({
+      update((state) => ({
         ...state,
-        profiles: state.profiles.some(p => p.id === profile.id)
-          ? state.profiles.map(p => p.id === profile.id ? profile : p)
+        profiles: state.profiles.some((p) => p.id === profile.id)
+          ? state.profiles.map((p) => (p.id === profile.id ? profile : p))
           : [...state.profiles, profile],
       }));
 
@@ -131,10 +132,10 @@ function createConnectionsStore() {
     } catch (error) {
       console.error("Failed to save profile:", error);
       // Save to localStorage as fallback
-      update(state => ({
+      update((state) => ({
         ...state,
-        profiles: state.profiles.some(p => p.id === profile.id)
-          ? state.profiles.map(p => p.id === profile.id ? profile : p)
+        profiles: state.profiles.some((p) => p.id === profile.id)
+          ? state.profiles.map((p) => (p.id === profile.id ? profile : p))
           : [...state.profiles, profile],
       }));
       saveToLocalStorage();
@@ -145,20 +146,22 @@ function createConnectionsStore() {
     try {
       await invoke("delete_connection_profile", { id });
 
-      update(state => ({
+      update((state) => ({
         ...state,
-        profiles: state.profiles.filter(p => p.id !== id),
-        activeProfileId: state.activeProfileId === id ? null : state.activeProfileId,
+        profiles: state.profiles.filter((p) => p.id !== id),
+        activeProfileId:
+          state.activeProfileId === id ? null : state.activeProfileId,
       }));
 
       saveToLocalStorage();
     } catch (error) {
       console.error("Failed to delete profile:", error);
       // Delete from localStorage as fallback
-      update(state => ({
+      update((state) => ({
         ...state,
-        profiles: state.profiles.filter(p => p.id !== id),
-        activeProfileId: state.activeProfileId === id ? null : state.activeProfileId,
+        profiles: state.profiles.filter((p) => p.id !== id),
+        activeProfileId:
+          state.activeProfileId === id ? null : state.activeProfileId,
       }));
       saveToLocalStorage();
     }
@@ -168,10 +171,10 @@ function createConnectionsStore() {
     try {
       await invoke("switch_to_profile", { id });
 
-      update(state => ({
+      update((state) => ({
         ...state,
         activeProfileId: id,
-        profiles: state.profiles.map(p => ({
+        profiles: state.profiles.map((p) => ({
           ...p,
           is_active: p.id === id,
           last_used: p.id === id ? Date.now() : p.last_used,
@@ -182,10 +185,10 @@ function createConnectionsStore() {
     } catch (error) {
       console.error("Failed to switch profile:", error);
       // Update locally as fallback
-      update(state => ({
+      update((state) => ({
         ...state,
         activeProfileId: id,
-        profiles: state.profiles.map(p => ({
+        profiles: state.profiles.map((p) => ({
           ...p,
           is_active: p.id === id,
           last_used: p.id === id ? Date.now() : p.last_used,
@@ -197,8 +200,9 @@ function createConnectionsStore() {
 
   function getActiveProfile(): ConnectionProfile | null {
     let activeProfile: ConnectionProfile | null = null;
-    subscribe(state => {
-      activeProfile = state.profiles.find(p => p.id === state.activeProfileId) || null;
+    subscribe((state) => {
+      activeProfile =
+        state.profiles.find((p) => p.id === state.activeProfileId) || null;
     })();
     return activeProfile;
   }

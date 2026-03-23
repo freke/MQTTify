@@ -1,0 +1,15 @@
+[package]
+name = "mqttify-cli"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "mqttify-cli"
+path = "src/main.rs"
+
+[dependencies]
+mqttify-core = { path = "../mqttify-core" }
+clap = { version = "4", features = ["derive"] }
+anyhow = "1"
+tokio = { workspace = true }

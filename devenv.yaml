@@ -4,10 +4,6 @@ inputs:
     url: github:cachix/devenv-nixpkgs/rolling
   nixgl:
     url: github:nix-community/nixGL
-impure: true
-nixpkgs:
-  permittedUnfreePackages:
-    - nvidia
 
 # If you're using non-OSS software, you can set allowUnfree to true.
 # allowUnfree: true
